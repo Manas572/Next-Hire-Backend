@@ -1,9 +1,11 @@
 from django.db import transaction
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.utils import timezone
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from .models import (User,CandidateProfile,RecruiterProfile,Education,Project,Experience,Skill)
+from otplogic.models import EmailOTP
 
 
 def validate_registration_password(value, email):
@@ -14,6 +16,28 @@ def validate_registration_password(value, email):
     except DjangoValidationError as error:
         raise serializers.ValidationError(error.messages) from error
     return value
+
+
+def require_verified_email(email):
+    return EmailOTP.objects.filter(
+        email__iexact=email,
+        is_verified=True,
+        expires_at__gt=timezone.now(),
+    ).exists()
+
+
+def consume_verified_email(email):
+    verification = EmailOTP.objects.select_for_update().filter(
+        email__iexact=email,
+        is_verified=True,
+        expires_at__gt=timezone.now(),
+    ).order_by('-created_at').first()
+    if verification is None:
+        raise serializers.ValidationError({
+            'email': 'Verify this email with the one-time code before registering.'
+        })
+    verification.is_verified = False
+    verification.save(update_fields=['is_verified'])
 
 
 class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -54,6 +78,8 @@ class CandidateRegistrationSerializer(serializers.ModelSerializer):
     def validate_email(self, value):
         if User.objects.filter(email=value).exists():
             raise serializers.ValidationError({"error": "Email already registered."})
+        if not require_verified_email(value):
+            raise serializers.ValidationError('Verify this email with the one-time code before registering.')
         return value
 
     def validate_password(self, value):
@@ -63,6 +89,7 @@ class CandidateRegistrationSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         email = validated_data.pop("email")
         password = validated_data.pop("password")
+        consume_verified_email(email)
         user = User.objects.create_user(email=email,password=password,role=User.Role.CANDIDATE,)
         candidate = CandidateProfile.objects.create(user=user,**validated_data,)
 
@@ -91,6 +118,8 @@ class RecruiterRegistrationSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"error": "Email already registered."}
             )
+        if not require_verified_email(value):
+            raise serializers.ValidationError('Verify this email with the one-time code before registering.')
         return value
 
     def validate_password(self, value):
@@ -119,6 +148,7 @@ class RecruiterRegistrationSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         email = validated_data.pop("email")
         password = validated_data.pop("password")
+        consume_verified_email(email)
 
         user = User.objects.create_user(
             email=email,

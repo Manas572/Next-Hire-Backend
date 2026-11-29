@@ -27,7 +27,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-!js=8xt3n)o++2er23*w9v#!jt(8c6(_!8m8wfjk(4ex^=$ehr'
+SECRET_KEY = os.getenv("SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -53,6 +53,7 @@ INSTALLED_APPS = [
      "ninja",
      "cf",
      "recruiter",
+     'otplogic'
 ]
 
 AUTH_USER_MODEL = "CreateUser.User"
@@ -87,8 +88,9 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'NextHireBackend.wsgi.application'
 
-
-# Database
+# settings.py
+GAS_EXEC_URL = os.environ["GAS_EXEC_URL"]   
+GAS_SECRET = os.environ["GAS_SECRET"]       
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
 DATABASES = {

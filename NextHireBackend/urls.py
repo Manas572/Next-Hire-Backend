@@ -11,8 +11,10 @@ from cf.api import api as cf_api
 from CreateUser.permissions import candidate_cookie_auth
 from recruiter.views import job_count,app_count,recruiter_applications,application_details
 from reportgeneration.views import ReportGeneration
+from otplogic.otpapi import router as otp_router
 api = NinjaAPI(auth=candidate_cookie_auth, urls_namespace="interview_api")
 api.add_router("", interview_router)
+api.add_router("/auth/", otp_router)
 
 urlpatterns = [
     path('admin/', admin.site.urls),
