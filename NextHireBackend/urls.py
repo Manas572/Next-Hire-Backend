@@ -10,6 +10,7 @@ from interview.views import  get_question
 from cf.api import api as cf_api
 from CreateUser.permissions import candidate_cookie_auth
 from recruiter.views import job_count,app_count,recruiter_applications,application_details
+from reportgeneration.views import ReportGeneration
 api = NinjaAPI(auth=candidate_cookie_auth, urls_namespace="interview_api")
 api.add_router("", interview_router)
 
@@ -47,4 +48,5 @@ urlpatterns = [
     path("createresume/", ResumeListCreateView.as_view(), name="Create_resume"),
     path("resume/<int:pk>/", ResumeOwnerDetailView.as_view(), name="resume-detail"),
     path("public/resume/<slug:slug>/", PublicResumeView.as_view(), name="public-resume"),
+    path("report/<int:pk>/", ReportGeneration.as_view(), name="report-generation"),
 ]
