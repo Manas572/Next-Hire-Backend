@@ -89,8 +89,8 @@ TEMPLATES = [
 WSGI_APPLICATION = 'NextHireBackend.wsgi.application'
 
 # settings.py
-GAS_EXEC_URL = os.environ["GAS_EXEC_URL"]   
-GAS_SECRET = os.environ["GAS_SECRET"]       
+GAS_SECRET = os.environ["GAS_SECRET"].strip()
+GAS_EXEC_URL = os.environ["GAS_EXEC_URL"].strip()
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
 DATABASES = {
