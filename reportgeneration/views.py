@@ -1,7 +1,6 @@
 from django.shortcuts import get_object_or_404
 from rest_framework.generics import CreateAPIView
 from rest_framework.parsers import FormParser, MultiPartParser
-
 from CreateUser.permissions import IsAuthenticatedCandidate
 from jobposting.models import Job
 from .serializers import AnalysisSerializer

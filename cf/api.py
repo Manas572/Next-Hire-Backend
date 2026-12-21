@@ -3,7 +3,7 @@ import requests
 from django.core.cache import cache
 from ninja import FilterSchema, NinjaAPI, Schema
 from CreateUser.permissions import candidate_cookie_auth
-
+from .models import CfAccount
 api = NinjaAPI(auth=candidate_cookie_auth)
 
 
@@ -29,7 +29,7 @@ class VerifyOut(Schema):
     message: str
 
 class Correctsub(Schema):
-    message: str  # Fixed typo from 'messge'
+    message: str  
 
 @api.get("/perinfo", response={200: ResOut, 404: ErrorOut})
 def profile(request, userinfo: str):
@@ -102,7 +102,6 @@ def verq(request):
     problems = get_questions().get("900", [])
     return {"900": random.choice(problems) if problems else None}
 
-
 @api.post("/verifyce", response={200: VerifyOut, 400: ErrorOut, 404: ErrorOut})
 def verifyuser(request, userinfo: str, payload: VerifyIn):
     url = "https://codeforces.com/api/user.status"
@@ -113,7 +112,6 @@ def verifyuser(request, userinfo: str, payload: VerifyIn):
     listq = resdata.get("result", [])
     if not listq:
         return 400, {"message": "No submissions found for this user"}
-
     latest = listq[0]
     problem = latest.get("problem", {})
     verdict = latest.get("verdict")
@@ -123,11 +121,14 @@ def verifyuser(request, userinfo: str, payload: VerifyIn):
     )
     if not same_problem:
         return 400, {"message": "Do compilation error at correct q"}
-
     if verdict != "COMPILATION_ERROR":
         return 400, {"message": "Expected verdict COMPILATION_ERROR"}
+    user = request.auth if getattr(request.auth, "is_authenticated", False) else request.user
+    members = latest.get("author", {}).get("members") or []
+    canonical_handle = members[0].get("handle") if members else userinfo.strip()
+    CfAccount.objects.get_or_create(user=user,handle__iexact=canonical_handle,defaults={"handle": canonical_handle},)
 
-    return 200, {"verified": True, "message": "Handle successfully verified via compilation error"}
+    return 200, {"verified": True,"message": "Handle successfully verified via compilation error and added to your id",}
 
 
 @api.post("/verifysub", response={200: Correctsub, 400: ErrorOut, 404: ErrorOut})

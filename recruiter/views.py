@@ -5,7 +5,6 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from django.db.models import Count
 from CreateUser.permissions import IsAuthenticatedRecruiter
-# Create your views here.
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticatedRecruiter])

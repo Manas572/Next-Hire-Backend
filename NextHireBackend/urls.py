@@ -12,6 +12,7 @@ from CreateUser.permissions import candidate_cookie_auth
 from recruiter.views import job_count,app_count,recruiter_applications,application_details
 from reportgeneration.views import ReportGeneration
 from otplogic.otpapi import router as otp_router
+from cf.views import CFProfiles
 api = NinjaAPI(auth=candidate_cookie_auth, urls_namespace="interview_api")
 api.add_router("", interview_router)
 api.add_router("/auth/", otp_router)
@@ -52,4 +53,5 @@ urlpatterns = [
     path("public/resumes/", PublicResumeListView.as_view(), name="public-resume-list"),
     path("public/resume/<slug:slug>/", PublicResumeView.as_view(), name="public-resume"),
     path("report/<int:pk>/", ReportGeneration.as_view(), name="report-generation"),
+    path("Cfaccounts/",CFProfiles.as_view(),name="cf_accounts"),
 ]
