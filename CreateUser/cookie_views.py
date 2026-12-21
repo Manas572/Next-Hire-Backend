@@ -40,7 +40,7 @@ def _set_auth_cookies(response: Response, access: str, refresh: str) -> None:
         key="refresh_token",
         value=refresh,
         max_age=refresh_max_age,
-        path="/",  # "/" ensures it works both directly and behind the Vercel /backend/ proxy
+        path="/", 
         **flags,
     )
 
@@ -52,14 +52,11 @@ class CookieTokenObtainPairView(TokenObtainPairView):
 
     def post(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
-
         serializer.is_valid(raise_exception=True)
-
         tokens = serializer.validated_data
         access = tokens["access"]
         refresh = tokens["refresh"]
         user_data = tokens.get("user", {})
-
         response = Response({"user": user_data}, status=status.HTTP_200_OK)
         _set_auth_cookies(response, access, refresh)
         return response
@@ -68,7 +65,6 @@ class CookieTokenObtainPairView(TokenObtainPairView):
 class CookieTokenRefreshView(TokenRefreshView):
     authentication_classes = []
     permission_classes = [AllowAny]
-
     def post(self, request, *args, **kwargs):
         refresh_token = request.COOKIES.get("refresh_token")
 
@@ -77,17 +73,13 @@ class CookieTokenRefreshView(TokenRefreshView):
                 {"detail": "Refresh token cookie not found."},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
-
         data = request.data.copy()
         data["refresh"] = refresh_token
         serializer = self.get_serializer(data=data)
-
         serializer.is_valid(raise_exception=True)
-
         tokens = serializer.validated_data
         new_access = tokens["access"]
         new_refresh = tokens.get("refresh", refresh_token)
-
         response = Response({"detail": "Token refreshed."}, status=status.HTTP_200_OK)
         _set_auth_cookies(response, new_access, new_refresh)
         return response

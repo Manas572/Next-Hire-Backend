@@ -43,14 +43,11 @@ class User(AbstractUser):
         default=Role.CANDIDATE,
         db_index=True 
     )
-    
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
-    
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = [] 
     objects = CustomUserManager()
-    
     def __str__(self):
         if self.is_superuser:
             return f"{self.email} (Admin)"
