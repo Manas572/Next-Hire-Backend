@@ -1,3 +1,4 @@
+import re
 from django.db import transaction
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -9,7 +10,6 @@ from otplogic.models import EmailOTP
 
 
 def validate_registration_password(value, email):
-    """Run configured password checks with the submitted email for similarity checks."""
     user = User(email=email) if email else None
     try:
         validate_password(value, user=user)
@@ -198,9 +198,54 @@ class ExperienceSerializer(serializers.ModelSerializer):
         return attrs
 
 class CandidateProfileSerializer(serializers.ModelSerializer):
+    URL_FIELDS = (
+        "profile_image",
+        "resume_link",
+        "portfolio_url",
+        "linkedin_url",
+        "github_url",
+        "codolio_url",
+    )
+    HTTP_URL_PATTERN = re.compile(r"^https?://\S+$", re.IGNORECASE)
+    PLATFORM_URL_PATTERNS = {
+        "linkedin_url": re.compile(
+            r"^https?://(?:www\.)?linkedin\.com/in/[^/?#\s]+/?(?:[?#]\S*)?$",
+            re.IGNORECASE,
+        ),
+        "github_url": re.compile(
+            r"^https?://(?:www\.)?github\.com/[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?/?(?:[?#]\S*)?$",
+            re.IGNORECASE,
+        ),
+        "codolio_url": re.compile(
+            r"^https?://(?:www\.)?codolio\.com/profile/[A-Za-z0-9_-]+/?(?:[?#]\S*)?$",
+            re.IGNORECASE,
+        ),
+    }
+
     class Meta:
         model = CandidateProfile
         fields = ["profile_image","resume_link","portfolio_url","phone_number","linkedin_url","github_url","codolio_url","skills"]
+
+    def validate(self, attrs):
+        for field_name in self.URL_FIELDS:
+            value = attrs.get(field_name)
+            if value in (None, ""):
+                continue
+            if not self.HTTP_URL_PATTERN.fullmatch(value.strip()):
+                raise serializers.ValidationError({
+                    field_name: "Enter a valid URL starting with http:// or https://."
+                })
+            platform_pattern = self.PLATFORM_URL_PATTERNS.get(field_name)
+            if platform_pattern and not platform_pattern.fullmatch(value.strip()):
+                profile_type = {
+                    "linkedin_url": "a LinkedIn profile URL such as https://www.linkedin.com/in/username",
+                    "github_url": "a GitHub profile URL such as https://github.com/username",
+                    "codolio_url": "a Codolio profile URL such as https://codolio.com/profile/username",
+                }[field_name]
+                raise serializers.ValidationError({
+                    field_name: f"Enter {profile_type}."
+                })
+        return attrs
 
 
 class EducationUpdSer(serializers.ModelSerializer):
