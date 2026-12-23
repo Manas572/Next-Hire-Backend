@@ -13,7 +13,7 @@ from .models import AnalysisReport
 
 load_dotenv()
 
-MAX_RESUME_SIZE = 10 * 1024 * 1024
+MAX_RESUME_SIZE = 5 * 1024 * 1024
 
 QUESTION_SCHEMA = {
     "type": "object",
@@ -189,7 +189,7 @@ class AnalysisSerializer(serializers.ModelSerializer):
         if not uploaded_file.name.lower().endswith(".pdf"):
             raise serializers.ValidationError("Upload a PDF resume.")
         if uploaded_file.size > MAX_RESUME_SIZE:
-            raise serializers.ValidationError("The PDF must be 10 MB or smaller.")
+            raise serializers.ValidationError("The PDF must be 5 MB or smaller.")
 
         uploaded_file.seek(0)
         header = uploaded_file.read(5)

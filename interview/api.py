@@ -12,6 +12,7 @@ from interview.services.llmcall import (
 )
 
 interview_router = Router()
+MAX_RESUME_SIZE = 5 * 1024 * 1024
 
 
 class ChatMessage(Schema):
@@ -96,6 +97,9 @@ def grade_answer(ideal_answer: str, user_answer: str) -> dict:
 
 @interview_router.post("/extract-skills")
 def extract_skills_from_resume(request, file: UploadedFile = File(...)):
+    if file.size > MAX_RESUME_SIZE:
+        return 413, {"message": "The PDF must be 5 MB or smaller."}
+
     suffix = os.path.splitext(file.name)[1] or ".pdf"
     with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
         tmp.write(file.read())
