@@ -169,6 +169,11 @@ CORS_ALLOWED_ORIGINS = [
 # Required so the browser sends cookies with cross-origin requests
 CORS_ALLOW_CREDENTIALS = True
 
+# Cross-origin SPA requests need a CSRF cookie and matching X-CSRFToken header.
+CSRF_COOKIE_SECURE = bool(os.environ.get("RENDER")) or not DEBUG
+CSRF_COOKIE_SAMESITE = "None" if CSRF_COOKIE_SECURE else "Lax"
+CSRF_COOKIE_HTTPONLY = True
+
 CSRF_TRUSTED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",

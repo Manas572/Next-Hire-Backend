@@ -40,6 +40,25 @@ def consume_verified_email(email):
     verification.save(update_fields=['is_verified'])
 
 
+def get_auth_user_data(user):
+    user_data = {
+        "id": user.id,
+        "email": user.email,
+        "role": user.role,
+        "is_staff": user.is_staff,
+    }
+    if user.role == User.Role.RECRUITER:
+        profile = getattr(user, "recruiter_profile", None)
+        if profile:
+            user_data.update({
+                "recruiter_id": profile.id,
+                "company_name": profile.company_name,
+                "company_website": profile.company_website,
+                "is_verified": profile.is_verified,
+            })
+    return user_data
+
+
 class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
     @classmethod
     def get_token(cls, user):
@@ -51,19 +70,7 @@ class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
 
     def validate(self, attrs):
         data = super().validate(attrs)
-
-        user_data = {"id": self.user.id, "email": self.user.email, "role": self.user.role, "is_staff": self.user.is_staff}
-        if self.user.role == User.Role.RECRUITER:
-            profile = getattr(self.user, "recruiter_profile", None)
-            if profile:
-                user_data.update({
-                    "recruiter_id": profile.id,
-                    "company_name": profile.company_name,
-                    "company_website": profile.company_website,
-                    "is_verified": profile.is_verified,
-                })
-        data["user"] = user_data
-
+        data["user"] = get_auth_user_data(self.user)
         return data
 
 

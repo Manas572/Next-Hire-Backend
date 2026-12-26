@@ -3,7 +3,7 @@ from django.urls import path
 from CreateUser.views import hello,reg_candidate,reg_recruiter,education_register,project_register,experience_register,CandidateProfileView,EducationListView,ExperienceListView,ProjectListView,ProjectUpd,ExperienceUpd,EducationUpd,skilllist
 from jobposting.views import CreateJob,ListAlljob,ApplyJob,JobDetail
 from resume.views import ResumeListCreateView,ResumeOwnerDetailView,PublicResumeListView,PublicResumeView
-from CreateUser.cookie_views import (CookieTokenObtainPairView,CookieTokenRefreshView,LogoutView,)
+from CreateUser.cookie_views import (CookieTokenObtainPairView,CookieTokenRefreshView,CsrfTokenView,LogoutView,)
 from ninja import NinjaAPI
 from interview.api import interview_router
 from interview.views import  get_question
@@ -21,6 +21,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path("api/", api.urls),
     path("api/cf/", cf_api.urls),
+    path("api/csrf/", CsrfTokenView.as_view(), name="csrf_token"),
     path('api/token/', CookieTokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', CookieTokenRefreshView.as_view(), name='token_refresh'),
     path('api/logout/', LogoutView.as_view(), name='logout'),

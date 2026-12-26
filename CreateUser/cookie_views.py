@@ -1,13 +1,18 @@
 import os
 from datetime import timedelta
+from django.contrib.auth import get_user_model
 from django.conf import settings
+from django.middleware.csrf import get_token
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
-from .serializers import MyTokenObtainPairSerializer
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import ensure_csrf_cookie
+from .cookie_auth import enforce_csrf
+from .serializers import MyTokenObtainPairSerializer, get_auth_user_data
 
 
 def _cookie_flags() -> dict:
@@ -45,12 +50,22 @@ def _set_auth_cookies(response: Response, access: str, refresh: str) -> None:
     )
 
 
+@method_decorator(ensure_csrf_cookie, name="dispatch")
+class CsrfTokenView(APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def get(self, request, *args, **kwargs):
+        return Response({"csrfToken": get_token(request)}, status=status.HTTP_200_OK)
+
+
 class CookieTokenObtainPairView(TokenObtainPairView):
     serializer_class = MyTokenObtainPairSerializer
     authentication_classes = []
     permission_classes = [AllowAny]
 
     def post(self, request, *args, **kwargs):
+        enforce_csrf(request)
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         tokens = serializer.validated_data
@@ -66,6 +81,7 @@ class CookieTokenRefreshView(TokenRefreshView):
     authentication_classes = []
     permission_classes = [AllowAny]
     def post(self, request, *args, **kwargs):
+        enforce_csrf(request)
         refresh_token = request.COOKIES.get("refresh_token")
 
         if not refresh_token:
@@ -80,7 +96,12 @@ class CookieTokenRefreshView(TokenRefreshView):
         tokens = serializer.validated_data
         new_access = tokens["access"]
         new_refresh = tokens.get("refresh", refresh_token)
-        response = Response({"detail": "Token refreshed."}, status=status.HTTP_200_OK)
+        user_id = AccessToken(new_access)["user_id"]
+        user = get_user_model().objects.get(pk=user_id)
+        response = Response(
+            {"detail": "Token refreshed.", "user": get_auth_user_data(user)},
+            status=status.HTTP_200_OK,
+        )
         _set_auth_cookies(response, new_access, new_refresh)
         return response
 
@@ -90,6 +111,7 @@ class LogoutView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request, *args, **kwargs):
+        enforce_csrf(request)
         refresh_token = request.COOKIES.get("refresh_token")
         response = Response({"detail": "Logged out successfully."}, status=status.HTTP_200_OK)
         if refresh_token:

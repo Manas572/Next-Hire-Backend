@@ -3,6 +3,7 @@ from ninja.errors import HttpError
 from rest_framework.permissions import BasePermission
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import AccessToken
+from .cookie_auth import get_csrf_failure_reason
 from .models import User
 
 
@@ -84,6 +85,10 @@ def candidate_cookie_auth(request):
 
     if user.role != User.Role.CANDIDATE:
         return None
+
+    csrf_failure = get_csrf_failure_reason(request)
+    if csrf_failure:
+        raise HttpError(403, f"CSRF Failed: {csrf_failure}")
 
     key = f"api-user-throttle:{user.pk}"
     _check_request_limit(
