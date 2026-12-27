@@ -50,6 +50,14 @@ class Listing(serializers.ModelSerializer):
     class Meta:
         model = Job
         fields = ["id","title","location","salary","description","created_at","company_name","company_website",]
+
+
+class ApplicationListSerializer(serializers.ModelSerializer):
+    job = Listing(read_only=True)
+
+    class Meta:
+        model = Application
+        fields = ["id","job","email","resume_link","portfolio_url","linkedin_url","github_url","codolio_url","statustype","applied_at",]
         
 
 

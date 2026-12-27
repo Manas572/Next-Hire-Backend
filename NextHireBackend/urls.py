@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.urls import path
 from CreateUser.views import hello,reg_candidate,reg_recruiter,education_register,project_register,experience_register,CandidateProfileView,EducationListView,ExperienceListView,ProjectListView,ProjectUpd,ExperienceUpd,EducationUpd,skilllist
-from jobposting.views import CreateJob,ListAlljob,ApplyJob,JobDetail
+from jobposting.views import CreateJob,ListAlljob,ApplyJob,JobDetail,Allappliedapplication
 from resume.views import ResumeListCreateView,ResumeOwnerDetailView,PublicResumeListView,PublicResumeView
 from CreateUser.cookie_views import (CookieTokenObtainPairView,CookieTokenRefreshView,CsrfTokenView,LogoutView,)
 from ninja import NinjaAPI
@@ -55,4 +55,5 @@ urlpatterns = [
     path("public/resume/<slug:slug>/", PublicResumeView.as_view(), name="public-resume"),
     path("report/<int:pk>/", ReportGeneration.as_view(), name="report-generation"),
     path("Cfaccounts/",CFProfiles.as_view(),name="cf_accounts"),
+    path("allapplications/",Allappliedapplication.as_view(),name="all_applications"),
 ]
