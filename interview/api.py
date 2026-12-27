@@ -33,6 +33,7 @@ class RoundOneGradeIn(Schema):
 
 class InterviewEvaluationIn(Schema):
     r1_messages: list[ChatMessage]
+    r2_results: dict = {}
     r3_messages: list[ChatMessage]
     r1_vector: list[dict] = []
     resume_context: dict = {}
@@ -162,6 +163,7 @@ def evaluate_completed_interview(request, payload: InterviewEvaluationIn):
             r3_messages,
             payload.r1_vector,
             payload.resume_context,
+            payload.r2_results,
         )
         return {"evaluation": evaluation}
     except RuntimeError as error:

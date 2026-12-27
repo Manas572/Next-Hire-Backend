@@ -29,7 +29,13 @@ class VerifyOut(Schema):
     message: str
 
 class Correctsub(Schema):
-    message: str  
+    message: str
+    submissionId: int | None = None
+    verdict: str | None = None
+    language: str | None = None
+    timeConsumedMillis: int | None = None
+    memoryConsumedBytes: int | None = None
+    creationTimeSeconds: int | None = None
 
 @api.get("/perinfo", response={200: ResOut, 404: ErrorOut})
 def profile(request, userinfo: str):
@@ -154,4 +160,12 @@ def verifysub(request, userinfo: str, payload: VerifyIn):
 
     if verdict != "OK":
         return 400, {"message": "Q is not solved"}
-    return 200, {"message": "Problem successfully solved and verified"}
+    return 200, {
+        "message": "Problem successfully solved and verified",
+        "submissionId": latest.get("id"),
+        "verdict": verdict,
+        "language": latest.get("programmingLanguage"),
+        "timeConsumedMillis": latest.get("timeConsumedMillis"),
+        "memoryConsumedBytes": latest.get("memoryConsumedBytes"),
+        "creationTimeSeconds": latest.get("creationTimeSeconds"),
+    }
